@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cats | Minimalist Digital Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.cdnfonts.com/css/harry-potter" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100;300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-main: #111111;
+            --text-muted: #888888;
+            --accent: #c5a02e;
+            --accent-red: #991b1b; /* Rich Crimson Red */
+            --accent-red-light: #fef2f2;
+            --line-color: #f3f4f6;
+            --laser-red: #ef4444;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        .hp-font {
+            font-family: 'Harry P', sans-serif;
+            letter-spacing: 0.04em;
+            color: var(--accent-red); /* Headers in Crimson */
+        }
+
+        .section-padding {
+            padding: 120px 0;
+            position: relative;
+        }
+
+        .border-fine {
+            border: 1px solid var(--line-color);
+        }
+
+        .border-crimson {
+            border: 1px solid var(--accent-red);
+        }
+
+        /* Background Visuals */
+        .bg-visual {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.04;
+            pointer-events: none;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            filter: grayscale(100%);
+        }
+
+        /* Gallery Styles */
+        .gallery-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            background-color: var(--accent-red);
+            border: 2px solid var(--accent-red);
+        }
+        .gallery-item {
+            aspect-ratio: 1/1;
+            background-color: white;
+            overflow: hidden;
+            position: relative;
+            filter: grayscale(100%) contrast(1.1);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .gallery-item:hover {
+            filter: grayscale(0%) contrast(1);
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 1.2s ease;
+        }
+        .gallery-item:hover img {
+            transform: scale(1.05);
+        }
+        .gallery-caption {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: white;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .gallery-item:hover .gallery-caption {
+            opacity: 1;
+        }
+
+        /* Camera / AR Styles */
+        #camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 4/3;
+            background: #0b0b0b;
+            overflow: hidden;
+            border: 2px solid var(--accent-red);
+        }
+        #video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        #canvas-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Game Styles */
+        #laser-field {
+            width: 100%; height: 300px;
+            background: rgba(250, 250, 250, 0.8);
+            position: relative; cursor: crosshair;
+            border: 1px solid var(--accent-red);
+        }
+        .laser-dot {
+            width: 12px; height: 12px;
+            background: var(--laser-red);
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0 0 15px var(--laser-red);
+            transition: transform 0.1s;
+        }
+
+        #balance-field {
+            width: 100%; height: 250px;
+            background: rgba(253, 253, 253, 0.8);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--accent-red);
+        }
+
+        .spinner {
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            border-left-color: var(--accent-red);
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .analysis-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--accent-red);
+            transition: all 0.5s ease;
+        }
+
+        .fade-in { animation: fadeIn 0.8s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Trivia Styles */
+        .trivia-option {
+            border: 1px solid var(--line-color);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .trivia-option:hover {
+            border-color: var(--accent-red);
+            background-color: var(--accent-red-light);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Nav -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b-2 border-red-800">
+        <div class="max-w-6xl mx-auto px-8 h-20 flex justify-between items-center">
+            <div class="hp-font text-4xl font-bold">Cats</div>
+            <div class="flex gap-8 text-[9px] uppercase tracking-[0.4em] font-light">
+                <a href="#about" class="hover:text-red-700 transition">Provenance</a>
+                <a href="#taxonomy" class="hover:text-red-700 transition">Taxonomy</a>
+                <a href="#interactive" class="hover:text-red-700 transition">Empirical</a>
+                <a href="#augmented" class="hover:text-red-700 transition">Morphology</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="h-screen flex flex-col items-center justify-center border-b border-fine px-8 relative overflow-hidden">
+        <div class="bg-visual" style="background-image: url('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=2043&auto=format&fit=crop'); opacity: 0.08;"></div>
+        <div class="text-center z-10">
+            <h1 class="hp-font text-[10rem] md:text-[16rem] leading-none mb-4 drop-shadow-md">Cats</h1>
+            <p class="text-[10px] uppercase tracking-[0.6em] text-muted text-center border-t border-b border-red-800/30 py-2 inline-block">Precision Analysis of the Domestic Observer</p>
+        </div>
+    </header>
+
+    <!-- Provenance (About) Section -->
+    <section id="about" class="section-padding px-8 border-b border-fine">
+        <div class="bg-visual" style="background-image: url('https://images.unsplash.com/photo-1574158622682-e40e69881006?q=80&w=2080&auto=format&fit=crop');"></div>
+        <div class="max-w-4xl mx-auto">
+            <div class="grid md:grid-cols-3 gap-12 items-start">
+                <div class="md:col-span-1 border-l-2 border-red-800 pl-8">
+                    <h2 class="hp-font text-6xl leading-tight">Provenance</h2>
+                    <p class="text-[10px] uppercase tracking-widest text-muted mt-4">Origin and Essence of the Subject</p>
+                </div>
+                <div class="md:col-span-2 space-y-6">
+                    <h3 class="text-xl font-light tracking-wide text-neutral-800">The Feline as a Phenomenological Entity</h3>
+                    <p class="text-sm leading-relaxed text-neutral-600 font-light italic border-r-4 border-red-800/30 pr-4">
+                        "The cat is not merely a domesticated animal; it represents a conceptual intersection between the feral and the domestic, the ultimate predator and the silent companion."
+                    </p>
+                    <p class="text-sm leading-relaxed text-neutral-600">
+                        This archive examines the cat as a subject of visual and behavioral inquiry. The history of the domestic cat (Felis catus) is deeply intertwined with human civilization, spanning from their status as deities in Ancient Egypt to their modern role as the digital gatekeepers of the internet.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Taxonomy Gallery Section -->
+    <section id="taxonomy" class="section-padding border-b border-fine">
+        <div class="max-w-6xl mx-auto px-8">
+            <div class="flex justify-between items-end mb-12">
+                <div>
+                    <h2 class="hp-font text-6xl">Visual Taxonomy</h2>
+                    <p class="text-[10px] uppercase tracking-widest text-muted mt-2">Documented specimens from the digital ether</p>
+                </div>
+                <p class="text-[9px] uppercase tracking-[0.3em] text-red-800 font-semibold mb-2">Plates 001—003</p>
+            </div>
+            
+            <div class="gallery-container">
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1511044568932-338cba0ad803?q=80&w=2070&auto=format&fit=crop" alt="Plate 001: The Observer">
+                    <div class="gallery-caption">
+                        <p class="text-[10px] uppercase tracking-widest font-semibold text-red-400">Plate 001</p>
+                        <p class="text-[12px] italic">The Observer</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1513245543132-31f507417b26?q=80&w=2070&auto=format&fit=crop" alt="Plate 002: Static State">
+                    <div class="gallery-caption">
+                        <p class="text-[10px] uppercase tracking-widest font-semibold text-red-400">Plate 002</p>
+                        <p class="text-[12px] italic">Static State</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1533743983669-94fa5c4338ec?q=80&w=1992&auto=format&fit=crop" alt="Plate 003: Primal Intent">
+                    <div class="gallery-caption">
+                        <p class="text-[10px] uppercase tracking-widest font-semibold text-red-400">Plate 003</p>
+                        <p class="text-[12px] italic">Primal Intent</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Games Section -->
+    <section id="interactive" class="section-padding px-8 border-b border-fine">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-20">
+                <h2 class="hp-font text-7xl mb-4">Empirical Studies</h2>
+                <p class="text-[10px] uppercase tracking-[0.5em] text-muted">Testing the physiological limits of the feline form</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-20">
+                <!-- Game: Reflex Study -->
+                <div class="space-y-6">
+                    <div class="border-b-2 border-red-800 pb-4">
+                        <h3 class="hp-font text-3xl">I. Visual Tracking</h3>
+                        <p class="text-[9px] uppercase tracking-widest text-muted">Quantitative reflex analysis</p>
+                    </div>
+                    <div id="laser-field" class="rounded-sm relative overflow-hidden">
+                        <div id="laser-dot" class="laser-dot hidden cursor-pointer"></div>
+                        <div id="laser-start" class="absolute inset-0 flex items-center justify-center bg-white/95 z-10">
+                            <button onclick="startLaserGame()" class="hp-font text-2.5xl border border-red-800 px-8 py-2 hover:bg-red-800 hover:text-white transition">Init Sequence</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[10px] uppercase tracking-widest font-semibold text-red-800">
+                        <span>Captured: <span id="laser-score">0</span></span>
+                        <span id="laser-timer">Time: 20s</span>
+                    </div>
+                </div>
+
+                <!-- Game: Righting Reflex -->
+                <div class="space-y-6">
+                    <div class="border-b-2 border-red-800 pb-4">
+                        <h3 class="hp-font text-3xl">II. Righting Reflex</h3>
+                        <p class="text-[9px] uppercase tracking-widest text-muted">A study in free-fall angular correction</p>
+                    </div>
+                    <div id="balance-field" class="rounded-sm relative flex items-center justify-center">
+                        <canvas id="balanceCanvas" width="300" height="300" class="bg-white cursor-pointer border border-red-800/30"></canvas>
+                        <div id="balance-start" class="absolute inset-0 flex flex-col items-center justify-center bg-white/95 z-10">
+                            <button onclick="startBalanceGame()" class="hp-font text-2.5xl border border-red-800 px-8 py-2 hover:bg-red-800 hover:text-white transition">Test Reflex</button>
+                            <p class="text-[9px] uppercase tracking-widest mt-2 text-muted">Stabilize gravity vector orientation</p>
+                        </div>
+                    </div>
+                    <p class="text-[9px] uppercase tracking-widest text-center text-muted">Click/Tap repeatedly to rotate the falling specimen to exactly 0° (legs down) before landing</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section: Feline Epistemology (Trivia Quiz) -->
+    <section id="trivia" class="section-padding px-8 border-b border-fine bg-neutral-50/50">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="hp-font text-6xl mb-4">Feline Epistemology</h2>
+                <p class="text-[10px] uppercase tracking-[0.4em] text-muted">Challenge your cognitive database or synthesize a custom question</p>
+            </div>
+
+            <div class="bg-white border-2 border-red-800/40 p-8 md:p-12 rounded-sm shadow-sm space-y-8">
+                <div class="flex justify-between items-center border-b border-fine pb-4">
+                    <span id="trivia-difficulty" class="text-[9px] uppercase tracking-widest text-red-800 font-semibold bg-red-50 px-3 py-1 rounded-full">Archive Lore</span>
+                    <button onclick="synthesizeAICatTrivia()" id="trivia-ai-btn" class="text-[10px] uppercase tracking-widest text-amber-600 font-semibold hover:underline">✨ Synthesize Custom Question</button>
+                </div>
+
+                <div id="trivia-box">
+                    <h3 id="trivia-question" class="text-lg md:text-xl font-light leading-relaxed text-neutral-800 mb-8">What unique sensory organ do cats possess in the roof of their mouth, used for analyzing scents?</h3>
+                    <div id="trivia-options" class="grid md:grid-cols-2 gap-4">
+                        <!-- Options injected by JS -->
+                    </div>
+                </div>
+
+                <div id="trivia-feedback" class="hidden text-center p-4 rounded-sm font-semibold uppercase tracking-wider text-xs">
+                    <!-- Feedback text -->
+                </div>
+
+                <div class="flex justify-between items-center pt-6 border-t border-fine">
+                    <span class="text-[9px] uppercase tracking-widest text-muted">Source: Felology Database</span>
+                    <button onclick="nextTriviaQuestion()" class="text-[10px] uppercase tracking-widest border-b border-red-800 hover:text-red-800 transition">Next Inquiry</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Augmented Reality Section -->
+    <section id="augmented" class="section-padding bg-neutral-50 border-y border-fine px-8">
+        <div class="bg-visual" style="background-image: url('https://images.unsplash.com/photo-1533733358354-22119bb4a50b?q=80&w=2070&auto=format&fit=crop');"></div>
+        <div class="max-w-6xl mx-auto flex flex-col items-center gap-12">
+            <div class="text-center space-y-6 max-w-2xl">
+                <h2 class="hp-font text-7xl">Digital Morphology</h2>
+                <p class="text-sm font-light leading-relaxed text-neutral-600 italic text-center">
+                    Utilizing <span class="font-semibold text-black">Gemini Ocular Integration</span> to anchor feline attributes onto human anatomy.
+                </p>
+            </div>
+            
+            <div id="camera-container" class="rounded-sm shadow-2xl relative">
+                <video id="video-feed" autoplay playsinline></video>
+                <canvas id="canvas-overlay"></canvas>
+                
+                <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-white z-20">
+                    <button onclick="initCamera()" class="hp-font text-4xl border border-white px-12 py-4 hover:bg-white hover:text-red-700 transition">Activate Lens</button>
+                    <p class="text-[9px] uppercase tracking-[0.4em] mt-6 text-neutral-400">Biological authorization required</p>
+                </div>
+
+                <div id="analysis-indicator" class="hidden absolute bottom-8 left-1/2 -translate-x-1/2 bg-white/20 backdrop-blur-md px-6 py-2 rounded-full border border-white/30 z-30">
+                    <div class="spinner mr-3"></div>
+                    <span class="text-[10px] uppercase tracking-widest text-white">Calibrating Morphology...</span>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button id="snap-btn" onclick="captureAndTrack()" class="hidden hp-font text-2.5xl border border-red-800 px-10 py-2 hover:bg-red-800 hover:text-white transition">Anchor Features</button>
+                <button id="profile-btn" onclick="analyzePersonality()" class="hidden hp-font text-2.5xl border border-red-800 px-10 py-2 hover:bg-red-800 hover:text-white transition">Synthesize Profile</button>
+                <button onclick="clearOverlay()" class="hp-font text-[10px] uppercase tracking-widest text-muted">Reset System</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Psycho-Feline Profiling Section -->
+    <section id="profiling" class="section-padding px-8 hidden">
+        <div class="max-w-4xl mx-auto">
+            <div class="analysis-card p-12 space-y-8 fade-in">
+                <div class="flex justify-between items-start border-b border-red-800 pb-6">
+                    <div>
+                        <h3 class="hp-font text-5xl mb-2">Subject Analysis</h3>
+                        <p id="profile-archetype" class="text-[10px] uppercase tracking-[0.4em] text-red-800 font-bold">Identifying Archetype...</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[9px] uppercase tracking-widest text-muted">Diagnostic Hash</p>
+                        <p class="text-[10px] font-mono">FEL-OX-7721</p>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-12">
+                    <div class="space-y-4">
+                        <h4 class="text-[11px] uppercase tracking-[0.2em] font-semibold">Behavioral Synthesis</h4>
+                        <p id="profile-description" class="text-sm font-light leading-relaxed text-neutral-600"></p>
+                    </div>
+                    <div class="space-y-4">
+                        <h4 class="text-[11px] uppercase tracking-[0.2em] font-semibold">Cognitive Traits</h4>
+                        <ul id="profile-traits" class="text-[11px] uppercase tracking-widest space-y-2 text-neutral-500">
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="pt-8 border-t border-fine flex justify-between items-center">
+                    <p class="text-[9px] uppercase tracking-[0.3em] text-neutral-400 italic">Report generated via visual physiological assessment.</p>
+                    <button onclick="document.getElementById('profiling').classList.add('hidden')" class="text-[10px] uppercase tracking-widest border-b border-black">Dismiss Report</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="section-padding text-center px-8 border-t-2 border-red-800 relative overflow-hidden">
+        <div class="bg-visual" style="background-image: url('https://images.unsplash.com/photo-1494256997604-768d1f608cdc?q=80&w=2101&auto=format&fit=crop'); opacity: 0.03;"></div>
+        <p class="text-[9px] uppercase tracking-[0.6em] text-neutral-400">&copy; MMXXVI / ARCHIVE OF RADIANT FELINES / INTEGRATED VISION</p>
+    </footer>
+
+    <script>
+        const apiKey = ""; 
+        let videoStream = null;
+
+        async function getBase64() {
+            const video = document.getElementById('video-feed');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            return canvas.toDataURL('image/jpeg').split(',')[1];
+        }
+
+        async function initCamera() {
+            const video = document.getElementById('video-feed');
+            const placeholder = document.getElementById('camera-placeholder');
+            const snapBtn = document.getElementById('snap-btn');
+            const profileBtn = document.getElementById('profile-btn');
+
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = videoStream;
+                placeholder.classList.add('hidden');
+                snapBtn.classList.remove('hidden');
+                profileBtn.classList.remove('hidden');
+                setTimeout(setupCanvas, 500);
+            } catch (err) {
+                alert("Visual system failed. Please check permissions.");
+            }
+        }
+
+        function setupCanvas() {
+            const canvas = document.getElementById('canvas-overlay');
+            const video = document.getElementById('video-feed');
+            if (video.clientWidth) {
+                canvas.width = video.clientWidth;
+                canvas.height = video.clientHeight;
+            }
+        }
+
+        // --- Game 1: Laser Tracker ---
+        let laserScore = 0;
+        let laserActive = false;
+        let laserTime = 20;
+
+        function startLaserGame() {
+            laserScore = 0;
+            laserTime = 20;
+            laserActive = true;
+            document.getElementById('laser-start').classList.add('hidden');
+            document.getElementById('laser-dot').classList.remove('hidden');
+            document.getElementById('laser-score').innerText = 0;
+            moveLaser();
+            const timer = setInterval(() => {
+                laserTime--;
+                document.getElementById('laser-timer').innerText = `Time: ${laserTime}s`;
+                if (laserTime <= 0) {
+                    clearInterval(timer);
+                    laserActive = false;
+                    document.getElementById('laser-start').classList.remove('hidden');
+                    document.getElementById('laser-dot').classList.add('hidden');
+                }
+            }, 1000);
+        }
+
+        function moveLaser() {
+            if (!laserActive) return;
+            const field = document.getElementById('laser-field');
+            const dot = document.getElementById('laser-dot');
+            const x = Math.random() * (field.clientWidth - 20);
+            const y = Math.random() * (field.clientHeight - 20);
+            dot.style.left = x + 'px';
+            dot.style.top = y + 'px';
+        }
+
+        document.getElementById('laser-dot').addEventListener('mousedown', () => {
+            if (!laserActive) return;
+            laserScore++;
+            document.getElementById('laser-score').innerText = laserScore;
+            moveLaser();
+        });
+
+        // --- Game 2: Righting Reflex ---
+        const bCanvas = document.getElementById('balanceCanvas');
+        const bCtx = bCanvas.getContext('2d');
+        let rightingActive = false;
+        let fallY = 30;
+        let currentRotation = 180; 
+        let fallSpeed = 1.2;
+
+        function startBalanceGame() {
+            rightingActive = true;
+            fallY = 30;
+            currentRotation = 120 + Math.random() * 120; 
+            document.getElementById('balance-start').classList.add('hidden');
+            requestAnimationFrame(rightingLoop);
+        }
+
+        bCanvas.addEventListener('mousedown', () => {
+            if (!rightingActive) return;
+            currentRotation = (currentRotation - 35) % 360; 
+            if (currentRotation < 0) currentRotation += 360;
+        });
+
+        function rightingLoop() {
+            if (!rightingActive) return;
+            fallY += fallSpeed;
+            bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+            
+            bCtx.strokeStyle = "#991b1b"; // Dark Crimson for Ground
+            bCtx.lineWidth = 2;
+            bCtx.beginPath();
+            bCtx.moveTo(30, 260);
+            bCtx.lineTo(270, 260);
+            bCtx.stroke();
+
+            bCtx.save();
+            bCtx.translate(150, fallY);
+            bCtx.rotate((currentRotation * Math.PI) / 180);
+
+            bCtx.strokeStyle = "#111111";
+            bCtx.lineWidth = 1;
+            
+            bCtx.beginPath();
+            bCtx.arc(0, 0, 20, 0, Math.PI * 2);
+            bCtx.stroke();
+            
+            bCtx.beginPath();
+            bCtx.moveTo(-15, -12); bCtx.lineTo(-18, -30); bCtx.lineTo(-5, -19);
+            bCtx.moveTo(15, -12); bCtx.lineTo(18, -30); bCtx.lineTo(5, -19);
+            bCtx.stroke();
+
+            bCtx.beginPath();
+            bCtx.moveTo(-10, 15); bCtx.lineTo(-10, 30); 
+            bCtx.moveTo(10, 15); bCtx.lineTo(10, 30);   
+            bCtx.stroke();
+
+            bCtx.restore();
+
+            if (fallY >= 230) {
+                rightingActive = false;
+                document.getElementById('balance-start').classList.remove('hidden');
+                const isAligned = (currentRotation <= 20 || currentRotation >= 340);
+                const feedbackText = document.getElementById('balance-start').querySelector('p');
+                if (isAligned) {
+                    feedbackText.innerHTML = "<span class='text-emerald-600 font-bold uppercase tracking-wider'>Success: Perfect Landing</span>";
+                } else {
+                    feedbackText.innerHTML = "<span class='text-rose-600 font-bold uppercase tracking-wider'>Failure: Impact Disaligned</span>";
+                }
+            } else {
+                requestAnimationFrame(rightingLoop);
+            }
+        }
+
+        // --- Game 3: Feline Epistemology (Trivia) ---
+        const localTrivia = [
+            {
+                question: "What unique sensory organ do cats possess in the roof of their mouth, used for analyzing scents?",
+                options: ["Jacobson's Organ", "Nictitating Membrane", "Papilla Receptors", "Vibrissae Bulb"],
+                answer: "Jacobson's Organ",
+                difficulty: "Anatomical Lore"
+            },
+            {
+                question: "How many bones make up the highly flexible skeleton of an average domestic feline?",
+                options: ["206 Bones", "244 Bones", "230 Bones", "180 Bones"],
+                answer: "230 Bones",
+                difficulty: "Osteological Lore"
+            },
+            {
+                question: "Which unique vocalization frequency do cats produce while purring, known to promote bone regeneration?",
+                options: ["10—15 Hz", "25—150 Hz", "200—250 Hz", "5—8 Hz"],
+                answer: "25—150 Hz",
+                difficulty: "Bioacoustic Lore"
+            }
+        ];
+
+        let currentTriviaIndex = 0;
+
+        function loadTriviaQuestion(questionObj) {
+            document.getElementById('trivia-question').innerText = questionObj.question;
+            document.getElementById('trivia-difficulty').innerText = questionObj.difficulty;
+            
+            const optionsContainer = document.getElementById('trivia-options');
+            optionsContainer.innerHTML = '';
+            
+            questionObj.options.forEach(option => {
+                const optElement = document.createElement('div');
+                optElement.className = "trivia-option p-4 border rounded-sm text-sm font-light text-neutral-700 transition";
+                optElement.innerText = option;
+                optElement.onclick = () => selectTriviaOption(optElement, option, questionObj.answer);
+                optionsContainer.appendChild(optElement);
+            });
+
+            const feedback = document.getElementById('trivia-feedback');
+            feedback.classList.add('hidden');
+        }
+
+        function selectTriviaOption(element, selected, correct) {
+            const feedback = document.getElementById('trivia-feedback');
+            feedback.classList.remove('hidden');
+            
+            // Highlight selected
+            const options = document.querySelectorAll('.trivia-option');
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+                if (opt.innerText === correct) {
+                    opt.className = "trivia-option p-4 border rounded-sm text-sm font-semibold text-emerald-800 border-emerald-500 bg-emerald-50";
+                } else if (opt === element) {
+                    opt.className = "trivia-option p-4 border rounded-sm text-sm font-semibold text-rose-800 border-rose-500 bg-rose-50";
+                }
+            });
+
+            if (selected === correct) {
+                feedback.className = "text-center p-4 rounded-sm font-semibold uppercase tracking-wider text-xs text-emerald-800 bg-emerald-50 border border-emerald-300";
+                feedback.innerText = "Empirical verification: Match detected.";
+            } else {
+                feedback.className = "text-center p-4 rounded-sm font-semibold uppercase tracking-wider text-xs text-rose-800 bg-rose-50 border border-rose-300";
+                feedback.innerText = "Empirical correction: Theoretical disparity.";
+            }
+        }
+
+        function nextTriviaQuestion() {
+            currentTriviaIndex = (currentTriviaIndex + 1) % localTrivia.length;
+            loadTriviaQuestion(localTrivia[currentTriviaIndex]);
+        }
+
+        async function synthesizeAICatTrivia() {
+            const questionEl = document.getElementById('trivia-question');
+            const difficultyEl = document.getElementById('trivia-difficulty');
+            const optionsContainer = document.getElementById('trivia-options');
+            const feedback = document.getElementById('trivia-feedback');
+
+            difficultyEl.innerText = "✨ Synthesizing...";
+            questionEl.innerText = "Consulting the neural network of feline lore...";
+            optionsContainer.innerHTML = '<div class="col-span-2 text-center p-8"><div class="spinner"></div></div>';
+            feedback.classList.add('hidden');
+
+            const systemPrompt = "You are a senior zoology researcher specialized in felinology. Create extremely challenging and obscure trivia questions about cats.";
+            const prompt = `Synthesize one multiple-choice trivia question regarding cats. Return results strictly in the following JSON format: {"question": "The question", "options": ["Option A", "Option B", "Option C", "Option D"], "answer": "The correct option", "difficulty": "Scientific Subfield Lore"}`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const data = await response.json();
+                const questionObj = JSON.parse(data.candidates[0].content.parts[0].text);
+                loadTriviaQuestion(questionObj);
+            } catch (err) {
+                console.error(err);
+                difficultyEl.innerText = "Synthesis Error";
+                questionEl.innerText = "The digital lore database was temporarily disrupted.";
+                optionsContainer.innerHTML = '';
+            }
+        }
+
+        // --- AR & Profiling ---
+        async function captureAndTrack() {
+            const indicator = document.getElementById('analysis-indicator');
+            const base64Image = await getBase64();
+            indicator.classList.remove('hidden');
+
+            const prompt = `Identify pixel coordinates for feline ears and eyes relative to the human face in the image. Return JSON: {"leftEar": [x,y], "rightEar": [x,y], "leftEye": [x,y], "rightEye": [x,y]}. Normalize 0-1000.`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64Image } }] }] })
+                });
+                const data = await response.json();
+                const coords = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, ''));
+                drawFelineFeatures(coords);
+            } catch (err) { console.error(err); } finally { indicator.classList.add('hidden'); }
+        }
+
+        function drawFelineFeatures(coords) {
+            const canvas = document.getElementById('canvas-overlay');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const dx = (val) => (1 - (val / 1000)) * w; 
+            const dy = (val) => (val / 1000) * h;
+
+            const drawEar = (x, y, isLeft) => {
+                ctx.save();
+                ctx.translate(dx(x), dy(y)); ctx.rotate(isLeft ? -0.2 : 0.2);
+                const grad = ctx.createLinearGradient(0, 0, 0, -80);
+                grad.addColorStop(0, '#111'); grad.addColorStop(1, '#444');
+                ctx.fillStyle = grad; ctx.beginPath();
+                ctx.moveTo(-40, 0); ctx.lineTo(0, -90); ctx.lineTo(40, 0); ctx.fill();
+                ctx.fillStyle = '#ffb6c1'; ctx.beginPath();
+                ctx.moveTo(-20, -5); ctx.lineTo(0, -55); ctx.lineTo(20, -5); ctx.fill();
+                ctx.restore();
+            };
+
+            const drawEye = (x, y) => {
+                const px = dx(x), py = dy(y);
+                ctx.shadowBlur = 15; ctx.shadowColor = "#c5a02e";
+                ctx.strokeStyle = "black"; ctx.lineWidth = 2;
+                for(let i=0; i<6; i++) {
+                    ctx.beginPath(); ctx.moveTo(px+(i*4-10), py-10);
+                    ctx.quadraticCurveTo(px+(i*4-10), py-25, px+(i*6-15), py-35); ctx.stroke();
+                }
+                ctx.fillStyle = "rgba(197, 160, 46, 0.9)";
+                ctx.beginPath(); ctx.ellipse(px, py, 16, 11, 0, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "black";
+                ctx.beginPath(); ctx.ellipse(px, py, 3, 11, 0, 0, Math.PI*2); ctx.fill();
+                ctx.shadowBlur = 0;
+            };
+
+            drawEar(coords.leftEar[0], coords.leftEar[1], true);
+            drawEar(coords.rightEar[0], coords.rightEar[1], false);
+            drawEye(coords.leftEye[0], coords.leftEye[1]);
+            drawEye(coords.rightEye[0], coords.rightEye[1]);
+        }
+
+        async function analyzePersonality() {
+            const indicator = document.getElementById('analysis-indicator');
+            const base64Image = await getBase64();
+            indicator.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: "Determine Feline Archetype based on this human face. Use sophisticated academic English. Return JSON: {archetype, description, traits:[]}" }, { inlineData: { mimeType: "image/jpeg", data: base64Image } }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const data = await response.json();
+                const result = JSON.parse(data.candidates[0].content.parts[0].text);
+                document.getElementById('profile-archetype').innerText = result.archetype;
+                document.getElementById('profile-description').innerText = result.description;
+                document.getElementById('profile-traits').innerHTML = result.traits.map(t => `<li>• ${t}</li>`).join('');
+                document.getElementById('profiling').classList.remove('hidden');
+                document.getElementById('profiling').scrollIntoView({ behavior: 'smooth' });
+            } catch (err) { console.error(err); } finally { indicator.classList.add('hidden'); }
+        }
+
+        function clearOverlay() {
+            const canvas = document.getElementById('canvas-overlay');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('profiling').classList.add('hidden');
+        }
+
+        window.addEventListener('resize', setupCanvas);
+        window.onload = () => {
+            loadTriviaQuestion(localTrivia[0]);
+        };
+    </script>
+</body>
+</html>
